@@ -1,0 +1,26 @@
+# 자기모해 윈도우 사이트판 자동 발행: VERSION 이 Push 되면 그 번호로 릴리스를 만들고 WYDBabe-windows.zip 을 붙인다.
+# 사이트 버튼 주소: …/releases/latest/download/WYDBabe-windows.zip  (비밀 값 없음)
+name: publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [VERSION]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="$(tr -dc '0-9' < VERSION)"
+          [[ -n "$V" ]] || { echo "버전 이상"; exit 1; }
+          test -f WYDBabe-windows.zip
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V 이미 있음"; exit 0; fi
+          gh release create "v$V" WYDBabe-windows.zip --title "자기모해 윈도우 $V" \
+            --notes "$(cat NOTES.txt 2>/dev/null || echo 업데이트)" --latest
